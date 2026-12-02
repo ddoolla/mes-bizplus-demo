@@ -9,9 +9,10 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public enum StockDirection {
 
-    IN(1),
-    OUT(-1);
+    IN("입고", 1),
+    OUT("출고", -1);
 
+    private final String description;
     private final int sign;
 
     public BigDecimal apply(BigDecimal quantity) {

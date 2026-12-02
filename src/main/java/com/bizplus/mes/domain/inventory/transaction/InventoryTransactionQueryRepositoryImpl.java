@@ -1,8 +1,6 @@
 package com.bizplus.mes.domain.inventory.transaction;
 
-import com.bizplus.mes.domain.inventory.transaction.dto.InventoryTransactionDto;
-import com.bizplus.mes.domain.inventory.transaction.dto.InventoryTransactionSearchDto;
-import com.bizplus.mes.domain.inventory.transaction.dto.QInventoryTransactionDto;
+import com.bizplus.mes.domain.inventory.transaction.dto.*;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -73,6 +71,36 @@ public class InventoryTransactionQueryRepositoryImpl implements InventoryTransac
                 .where(searchCondition);
 
         return PageableExecutionUtils.getPage(content, pageable, count::fetchOne);
+    }
+
+    @Override
+    public List<InventoryTransactionExcelDto> fetchForExcel(InventoryTransactionSearchDto dto) {
+        return query
+                .select(new QInventoryTransactionExcelDto(
+                        item.code,
+                        item.name,
+                        item.type,
+                        item.specification,
+                        lot.no,
+                        inventoryTransaction.type,
+                        inventoryTransaction.quantity,
+                        inventoryTransaction.transactionAt,
+                        uom.code,
+                        uom.scale
+                ))
+                .from(inventoryTransaction)
+                .innerJoin(item).on(inventoryTransaction.item.id.eq(item.id))
+                .innerJoin(uom).on(item.uom.id.eq(uom.id))
+                .leftJoin(lot).on(inventoryTransaction.lot.id.eq(lot.id))
+                .where(
+                        containsAny(dto.getItem(), item.code, item.name),
+                        contains(lot.no, dto.getLotNo()),
+                        eq(inventoryTransaction.type, dto.getType()),
+                        startDateGoe(inventoryTransaction.transactionAt, dto.getStartDate()),
+                        endDateLoe(inventoryTransaction.transactionAt, dto.getEndDate())
+                )
+                .orderBy(inventoryTransaction.transactionAt.desc())
+                .fetch();
     }
 
     @Override

@@ -9,8 +9,8 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public enum TransactionType {
 
-    RECEIPT("입고", StockDirection.IN),
-    SHIPMENT("출고", StockDirection.OUT),
+    RECEIPT("자재입고", StockDirection.IN),
+    SHIPMENT("제품출고", StockDirection.OUT),
     PRODUCTION_IN("생산입고", StockDirection.IN),
     PRODUCTION_OUT("생산투입", StockDirection.OUT),
     ADJUSTMENT_INCREASE("재고조정(증가)", StockDirection.IN),

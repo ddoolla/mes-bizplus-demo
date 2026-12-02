@@ -1,9 +1,9 @@
 <html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
->
+      xmlns:sec="http://www.w3.org/1999/xhtml">
 
 <div th:fragment="filter (url, count, transactionTypes)">
-    <form id="inventory-transaction-search-form" method="GET" th:action="${url}">
+    <form id="search-form" method="GET" th:action="${url}">
         <table class="app-table-input">
             <colgroup>
                 <col style="width: 120px">
@@ -73,7 +73,14 @@
             <div class="fw-bold"
                  th:text="|Total : ${count} 건|">
             </div>
-            <div></div>
+            <div>
+                <button type="button"
+                        id="excel-download-button"
+                        class="btn btn-success btn-sm"
+                        sec:authorize="hasAuthority('INVENTORY_TRANSACTION_READ')">
+                    <i class="bi bi-download"></i> 엑셀 다운로드
+                </button>
+            </div>
         </div>
     </form>
 </div>

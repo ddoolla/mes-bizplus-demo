@@ -80,6 +80,37 @@ public class InventoryQueryRepositoryImpl implements InventoryQueryRepository {
     }
 
     @Override
+    public List<InventoryExcelDto> fetchForExcel(InventorySearchDto dto) {
+        return query
+                .select(new QInventoryExcelDto(
+                        item.code,
+                        item.name,
+                        item.type,
+                        categoryCode.name,
+                        item.specification,
+                        lot.no,
+                        inventory.quantity,
+                        uom.code,
+                        uom.scale
+                ))
+                .from(inventory)
+                .innerJoin(item).on(inventory.item.id.eq(item.id))
+                .innerJoin(uom).on(item.uom.id.eq(uom.id))
+                .leftJoin(categoryCode).on(item.category.id.eq(categoryCode.id))
+                .leftJoin(lot).on(inventory.lot.id.eq(lot.id))
+                .where(
+                        inventory.quantity.gt(BigDecimal.ZERO),
+                        notDeleted(inventory.deletedAt),
+                        contains(item.code, dto.getItemCode()),
+                        contains(item.name, dto.getItemName()),
+                        eq(item.type, dto.getItemType()),
+                        eq(item.category.id, dto.getCategoryCodeId())
+                )
+                .orderBy(item.code.asc(), item.name.asc(), lot.no.asc())
+                .fetch();
+    }
+
+    @Override
     public List<InventoryDto> fetchInventories(Long itemId) {
         return query
                 .select(new QInventoryDto(

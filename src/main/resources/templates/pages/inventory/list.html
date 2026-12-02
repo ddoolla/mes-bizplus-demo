@@ -17,7 +17,7 @@
     <!--/* 바디 */-->
     <div class="app-box app-box-bg">
         <!--/* 필터 */-->
-        <div th:replace="~{pages/inventory/fragments/filter :: filter ('/inventories', ${data.pagination.totalElements}, false)}">
+        <div th:replace="~{pages/inventory/fragments/filter :: filter ('/inventories', ${data.pagination.totalElements})}">
         </div>
 
         <!--/* 목록 */-->

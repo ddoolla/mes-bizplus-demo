@@ -1,6 +1,7 @@
 package com.bizplus.mes.domain.inventory;
 
 import com.bizplus.mes.domain.inventory.dto.InventoryDto;
+import com.bizplus.mes.domain.inventory.dto.InventoryExcelDto;
 import com.bizplus.mes.domain.inventory.dto.InventorySearchDto;
 import com.bizplus.mes.domain.inventory.dto.InventorySummaryDto;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,8 @@ import java.util.Optional;
 public interface InventoryQueryRepository {
 
     Page<InventorySummaryDto> fetchInventorySummaries(InventorySearchDto dto, Pageable pageable);
+
+    List<InventoryExcelDto> fetchForExcel(InventorySearchDto dto);
 
     List<InventoryDto> fetchInventories(Long itemId);
 

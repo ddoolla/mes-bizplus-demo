@@ -41,8 +41,8 @@ public class UomServiceImpl implements UomService {
     }
 
     @Override
-    public void createUom(UomCreateDto dto) {
-        uomRepository.save(UomMapper.toEntity(dto));
+    public Long createUom(UomCreateDto dto) {
+        return uomRepository.save(UomMapper.toEntity(dto)).getId();
     }
 
     @Transactional

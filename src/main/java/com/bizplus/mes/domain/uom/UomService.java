@@ -16,7 +16,7 @@ public interface UomService {
 
     boolean checkCode(Long id, String code);
 
-    void createUom(UomCreateDto dto);
+    Long createUom(UomCreateDto dto);
 
     void updateUom(Long id, UomUpdateDto dto);
 

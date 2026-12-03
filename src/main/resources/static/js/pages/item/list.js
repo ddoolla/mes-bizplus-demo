@@ -2,6 +2,7 @@ import checkbox from "../../common/checkbox.js";
 import ajax from "../../common/ajax.js";
 import toast from "../../common/toast.js";
 import createConfirmModal from "../../common/modal/confirm.js";
+import modal from "../../common/modal/modal.js";
 
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -21,6 +22,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.location.href = `/api/items/excel/download?${params.toString()}`;
     });
+
+    /* 품목 목록 엑셀 업로드 */
+    excelUploadButton.addEventListener('click', function () {
+        modal.open('item-excel-upload-modal');
+    });
+
+    $('#excel-upload-form').validate({
+        rules: {
+            file: {
+                required: true,
+                extension: 'xlsx',
+            }
+        }, messages: {
+            file: {
+                required: '업로드할 엑셀 파일을 선택해 주세요.',
+                extension: 'xlsx 형식의 엑셀 파일만 업로드할 수 있습니다.'
+            }
+        }, submitHandler: function (form) {
+            handleSubmit(form.action, new FormData(form));
+            return false;
+        }
+    });
+
+    const handleSubmit = async (url, data) => {
+        try {
+            const response = await ajax.post(url, data);
+
+            toast.afterReload({
+                message: response.message,
+            });
+
+            modal.close('item-excel-upload-modal');
+
+            window.location.reload();
+
+        } catch (xhr) {
+            toast.error({
+                message: xhr.responseJSON?.message ?? '처리 중 오류가 발생하였습니다.',
+            });
+        }
+    }
+
+    modal.resetFormOnHidden('item-excel-upload-modal');
 
     /* 품목 삭제 */
     deleteButton.addEventListener('click', async function () {

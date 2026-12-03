@@ -1,6 +1,5 @@
 package com.bizplus.mes.domain.item;
 
-import com.bizplus.mes.domain.item.dto.ItemCreateDto;
 import com.bizplus.mes.domain.item.dto.ItemDto;
 import com.bizplus.mes.domain.item.dto.ItemListDto;
 import com.bizplus.mes.domain.item.dto.ItemSearchDto;
@@ -15,8 +14,6 @@ public interface ItemService {
     ItemDto getItem(Long id);
 
     boolean checkCode(Long id, String code);
-
-    Long createItem(ItemCreateDto dto);
 
     void deleteItems(List<Long> ids);
 }

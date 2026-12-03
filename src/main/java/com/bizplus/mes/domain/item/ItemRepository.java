@@ -8,5 +8,7 @@ public interface ItemRepository extends JpaRepository<Item, Long>, ItemQueryRepo
 
     Optional<Item> findByIdAndDeletedAtIsNull(Long id);
 
+    Optional<Item> findByCodeAndDeletedAtIsNull(String code);
+
     boolean existsByCodeAndIdNot(String code, Long id);
 }

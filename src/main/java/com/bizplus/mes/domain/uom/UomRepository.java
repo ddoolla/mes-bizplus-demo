@@ -8,5 +8,7 @@ public interface UomRepository extends JpaRepository<Uom, Long>, UomQueryReposit
 
     Optional<Uom> findByIdAndDeletedAtIsNull(Long id);
 
+    Optional<Uom> findByCodeAndDeletedAtIsNull(String code);
+
     boolean existsByCodeAndIdNot(String code, Long id);
 }

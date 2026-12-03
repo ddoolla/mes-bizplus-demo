@@ -11,7 +11,8 @@ public enum UomType {
     MASS("중량"), // KG, G, TON
     LENGTH("길이"), // MM, M
     AREA("면적"), // M2
-    VOLUME("부피"); // L, ML
+    VOLUME("부피"), // L, ML
+    OTHER("기타");
 
     private final String description;
 }

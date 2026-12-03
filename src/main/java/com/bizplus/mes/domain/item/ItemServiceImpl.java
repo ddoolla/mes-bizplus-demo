@@ -3,14 +3,9 @@ package com.bizplus.mes.domain.item;
 import com.bizplus.mes.common.exception.BusinessException;
 import com.bizplus.mes.common.exception.ErrorCode;
 import com.bizplus.mes.common.pagination.Pagination;
-import com.bizplus.mes.domain.code.common.CommonCode;
-import com.bizplus.mes.domain.code.common.CommonCodeReader;
-import com.bizplus.mes.domain.item.dto.ItemCreateDto;
 import com.bizplus.mes.domain.item.dto.ItemDto;
 import com.bizplus.mes.domain.item.dto.ItemListDto;
 import com.bizplus.mes.domain.item.dto.ItemSearchDto;
-import com.bizplus.mes.domain.uom.Uom;
-import com.bizplus.mes.domain.uom.UomReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,8 +20,6 @@ public class ItemServiceImpl implements ItemService {
 
     private final ItemRepository itemRepository;
 
-    private final CommonCodeReader commonCodeReader;
-    private final UomReader uomReader;
     private final ItemReader itemReader;
 
     @Override
@@ -47,15 +40,6 @@ public class ItemServiceImpl implements ItemService {
         boolean exists = itemRepository.existsByCodeAndIdNot(code, id);
 
         return !exists;
-    }
-
-    @Transactional
-    @Override
-    public Long createItem(ItemCreateDto dto) {
-        CommonCode itemCategory = commonCodeReader.getByIdOrNull(dto.getCategoryId());
-        Uom uom = uomReader.getById(dto.getUomId());
-
-        return itemRepository.save(ItemMapper.toEntity(itemCategory, uom, dto)).getId();
     }
 
     @Transactional

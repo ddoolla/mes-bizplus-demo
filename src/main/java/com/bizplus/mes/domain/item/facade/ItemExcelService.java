@@ -8,18 +8,18 @@ import com.bizplus.mes.common.exception.BusinessException;
 import com.bizplus.mes.domain.code.common.CommonCode;
 import com.bizplus.mes.domain.code.common.CommonCodeReader;
 import com.bizplus.mes.domain.code.common.CommonCodeService;
-import com.bizplus.mes.domain.code.common.dto.CommonCodeCreateDto;
 import com.bizplus.mes.domain.code.common.dto.CommonCodeDto;
-import com.bizplus.mes.domain.code.group.CodeGroup;
 import com.bizplus.mes.domain.code.group.CodeGroupKey;
-import com.bizplus.mes.domain.code.group.CodeGroupReader;
+import com.bizplus.mes.domain.item.Item;
 import com.bizplus.mes.domain.item.ItemRepository;
 import com.bizplus.mes.domain.item.ItemType;
 import com.bizplus.mes.domain.item.ShelfLifeUnit;
+import com.bizplus.mes.domain.item.dto.ItemCreateDto;
 import com.bizplus.mes.domain.item.dto.ItemExcelDto;
 import com.bizplus.mes.domain.item.dto.ItemSearchDto;
 import com.bizplus.mes.domain.sequence.CodeGenerator;
-import com.bizplus.mes.domain.sequence.CodePrefix;
+import com.bizplus.mes.domain.uom.Uom;
+import com.bizplus.mes.domain.uom.UomReader;
 import com.bizplus.mes.domain.uom.UomService;
 import com.bizplus.mes.domain.uom.dto.UomDto;
 import jakarta.transaction.Transactional;
@@ -33,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -42,15 +43,21 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ItemExcelService {
 
-    private static final int HEADER_ROW_INDEX = 1;
-    private static final int DATA_START_ROW_INDEX = 2;
+    private static final int HEADER_ROW = 1;
+    private static final int DATA_START_ROW = 2;
 
-    private static final int TYPE_COLUMN_INDEX = 2;
-    private static final int CATEGORY_COLUMN_INDEX = 3;
-    private static final int UOM_COLUMN_INDEX = 5;
-    private static final int LOT_MANAGED_COLUMN_INDEX = 7;
-    private static final int SHELF_LIFE_UNIT_COLUMN_INDEX = 9;
-    private static final int INCOMING_INSPECTION_REQUIRED_COLUMN_INDEX = 10;
+    private static final int CODE_COL = 0;
+    private static final int NAME_COL = 1;
+    private static final int TYPE_COL = 2;
+    private static final int CATEGORY_COL = 3;
+    private static final int SPECIFICATION_COL = 4;
+    private static final int UOM_CODE_COL = 5;
+    private static final int UNIT_PRICE_COL = 6;
+    private static final int LOT_MANAGED_COL = 7;
+    private static final int SHELF_LIFE_COL = 8;
+    private static final int SHELF_LIFE_UNIT_COL = 9;
+    private static final int INCOMING_INSPECTION_REQUIRED_COL = 10;
+    private static final int REMARK_COL = 11;
 
     private static final List<String> HEADER_COLUMNS = List.of(
             "코드 *",
@@ -69,9 +76,10 @@ public class ItemExcelService {
 
     private final ItemRepository itemRepository;
 
-    private final CodeGroupReader codeGroupReader;
     private final CommonCodeReader commonCodeReader;
+    private final UomReader uomReader;
 
+    private final ItemCreateService itemCreateService;
     private final UomService uomService;
     private final CommonCodeService commonCodeService;
 
@@ -95,7 +103,7 @@ public class ItemExcelService {
             // 헤더 항목
             ExcelUtils.setHeader(
                     sheet,
-                    HEADER_ROW_INDEX,
+                    HEADER_ROW,
                     HEADER_COLUMNS,
                     styles.header()
             );
@@ -107,8 +115,8 @@ public class ItemExcelService {
 
             ExcelDataValidationUtils.addDropdownList(
                     sheet,
-                    DATA_START_ROW_INDEX,
-                    TYPE_COLUMN_INDEX,
+                    DATA_START_ROW,
+                    TYPE_COL,
                     itemTypes
             );
 
@@ -120,8 +128,8 @@ public class ItemExcelService {
             if (!categories.isEmpty()) {
                 ExcelDataValidationUtils.addDropdownList(
                         sheet,
-                        DATA_START_ROW_INDEX,
-                        CATEGORY_COLUMN_INDEX,
+                        DATA_START_ROW,
+                        CATEGORY_COL,
                         categories
                 );
             }
@@ -134,8 +142,8 @@ public class ItemExcelService {
             if (!uoms.isEmpty()) {
                 ExcelDataValidationUtils.addDropdownList(
                         sheet,
-                        DATA_START_ROW_INDEX,
-                        UOM_COLUMN_INDEX,
+                        DATA_START_ROW,
+                        UOM_CODE_COL,
                         uoms
                 );
             }
@@ -143,8 +151,8 @@ public class ItemExcelService {
             // 로트 관리 여부 드롭다운 적용
             ExcelDataValidationUtils.addDropdownList(
                     sheet,
-                    DATA_START_ROW_INDEX,
-                    LOT_MANAGED_COLUMN_INDEX,
+                    DATA_START_ROW,
+                    LOT_MANAGED_COL,
                     List.of("예", "아니오")
             );
 
@@ -155,23 +163,23 @@ public class ItemExcelService {
 
             ExcelDataValidationUtils.addDropdownList(
                     sheet,
-                    DATA_START_ROW_INDEX,
-                    SHELF_LIFE_UNIT_COLUMN_INDEX,
+                    DATA_START_ROW,
+                    SHELF_LIFE_UNIT_COL,
                     shelfLifeUnits
             );
 
             // 입고검사 대상 드롭다운 적용
             ExcelDataValidationUtils.addDropdownList(
                     sheet,
-                    DATA_START_ROW_INDEX,
-                    INCOMING_INSPECTION_REQUIRED_COLUMN_INDEX,
+                    DATA_START_ROW,
+                    INCOMING_INSPECTION_REQUIRED_COL,
                     List.of("예", "아니오")
             );
 
             // 바디 데이터
             List<ItemExcelDto> items = itemRepository.fetchForExcel(dto);
 
-            int rowIndex = DATA_START_ROW_INDEX;
+            int rowIndex = DATA_START_ROW;
 
             for (ItemExcelDto item : items) {
                 Row row = sheet.createRow(rowIndex++);
@@ -192,7 +200,7 @@ public class ItemExcelService {
                 ExcelUtils.setCell(row, col++, item.getShelfLife(), styles.body());
                 ExcelUtils.setCell(row, col++, shelfLifeUnit, styles.body());
                 ExcelUtils.setCell(row, col++, item.isIncomingInspectionRequired() ? "예" : "아니오", styles.body());
-                ExcelUtils.setCell(row, col++, item.getRemark(), styles.body());
+                ExcelUtils.setCell(row, col, item.getRemark(), styles.body());
             }
 
             ExcelUtils.autoSizeColumns(sheet, HEADER_COLUMNS.size());
@@ -223,7 +231,7 @@ public class ItemExcelService {
             Set<String> codeSet = new HashSet<>();
 
             // 3행부터 데이터
-            for (int rowIndex = DATA_START_ROW_INDEX; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+            for (int rowIndex = DATA_START_ROW; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
                 Row row = sheet.getRow(rowIndex);
 
                 if (row == null) {
@@ -237,8 +245,9 @@ public class ItemExcelService {
                     continue;
                 }
 
-                String code = values[0];
-                String name = values[1];
+                // 품목코드, 품목명
+                String code = values[CODE_COL];
+                String name = values[NAME_COL];
 
                 ExcelValidator.validateRequired(code, "품목 코드", rowIndex);
                 ExcelValidator.validateRequired(name, "품목명", rowIndex);
@@ -248,32 +257,147 @@ public class ItemExcelService {
                             "%d행: 중복된 코드입니다. (%s)".formatted(rowIndex + 1, code));
                 }
 
+                // 품목 유형
                 ItemType type = null;
 
-                for (ItemType partnerType : ItemType.values()) {
-                    if (partnerType.getDescription().equals(values[2])) {
-                        type = partnerType;
+                for (ItemType itemType : ItemType.values()) {
+                    if (itemType.getDescription().equals(values[TYPE_COL])) {
+                        type = itemType;
                         break;
                     }
                 }
 
                 if (type == null) {
                     throw new BusinessException(
-                            "%d행: 올바르지 않은 거래처 유형입니다. (%s)".formatted(rowIndex + 1, values[2]));
+                            "%d행: 올바르지 않은 품목 유형입니다. (%s)".formatted(rowIndex + 1, values[TYPE_COL]));
                 }
 
-                String category = values[3];
-                CommonCode commonCode = commonCodeReader.getOrNull(CodeGroupKey.ITEM_CATEGORY, category);
+                // 품목 카테고리
+                String category = values[CATEGORY_COL];
+                CommonCode categoryCode = null;
+                Long categoryId = null;
 
-                if (commonCode == null) {
-                    CodeGroup codeGroup = codeGroupReader.getByKey(CodeGroupKey.ITEM_CATEGORY);
-                    commonCodeService.createCommonCode(
-                            codeGroup.getId(),
-                            new CommonCodeCreateDto(
-                                    codeGenerator.generate(CodePrefix.COMMON_CODE),
-                                    category,
-                                    ""
-                            ));
+                if (!category.isBlank()) {
+                    categoryCode = commonCodeReader.getOrNull(CodeGroupKey.ITEM_CATEGORY, category);
+
+                    if (categoryCode == null) {
+                        throw new BusinessException(
+                                "%d행: 등록되지 않은 카테고리입니다. (%s)".formatted(rowIndex + 1, category));
+                    }
+
+                    categoryId = categoryCode.getId();
+                }
+
+                // 규격
+                String specification = values[SPECIFICATION_COL];
+
+                // 품목 단위
+                String uomCode = values[UOM_CODE_COL];
+
+                ExcelValidator.validateRequired(uomCode, "단위", rowIndex);
+
+                Uom uom = uomReader.getOrNull(uomCode);
+
+                if (uom == null) {
+                    throw new BusinessException(
+                            "%d행: 등록되지 않은 단위입니다. (%s)".formatted(rowIndex + 1, uomCode));
+                }
+
+                Long uomId = uom.getId();
+
+                // 단가
+                String unitPriceValue = values[UNIT_PRICE_COL];
+                BigDecimal unitPrice = null;
+
+                if (!unitPriceValue.isBlank()) {
+                    try {
+                        unitPrice = new BigDecimal(unitPriceValue.replace(",", ""));
+
+                    } catch (Exception e) {
+                        throw new BusinessException(
+                                "%d행: 올바르지 않는 단가입니다. (%s)"
+                                        .formatted(rowIndex + 1, unitPriceValue));
+                    }
+                }
+
+                // 로트 관리 여부
+                boolean lotManaged = values[LOT_MANAGED_COL].equals("예");
+
+                // 유효기간
+                String shelfLifeValue = values[SHELF_LIFE_COL];
+                Integer shelfLife = null;
+
+                if (lotManaged && !shelfLifeValue.isBlank()) {
+                    try {
+                        shelfLife = Integer.parseInt(shelfLifeValue);
+
+                    } catch (NumberFormatException e) {
+                        throw new BusinessException(
+                                "%d행: 올바르지 않은 유효기간입니다. (%s)"
+                                        .formatted(rowIndex + 1, shelfLifeValue));
+                    }
+                }
+
+                // 유효기간 단위
+                String shelfLifeUnitValue = values[SHELF_LIFE_UNIT_COL];
+                ShelfLifeUnit shelfLifeUnit = null;
+
+                if (lotManaged && !shelfLifeUnitValue.isBlank()) {
+                    shelfLifeUnit = switch (shelfLifeUnitValue) {
+                        case "일" -> ShelfLifeUnit.DAY;
+                        case "개월" -> ShelfLifeUnit.MONTH;
+                        case "년" -> ShelfLifeUnit.YEAR;
+                        default -> throw new BusinessException(
+                                "%d행: 올바르지 않은 유효기간 단위입니다. (%s)"
+                                        .formatted(rowIndex + 1, values[SHELF_LIFE_UNIT_COL]));
+                    };
+                }
+
+                if ((shelfLife == null) != (shelfLifeUnit == null)) {
+                    throw new BusinessException(
+                            "%d행: 유효기간과 유효기간 단위를 함께 입력해 주세요."
+                                    .formatted(rowIndex + 1));
+                }
+
+                // 입고검사 대상
+                boolean incomingInspectionRequired = values[INCOMING_INSPECTION_REQUIRED_COL].equals("예");
+
+                // 비고
+                String remark = values[REMARK_COL];
+
+                Item item = itemRepository.findByCodeAndDeletedAtIsNull(code).orElse(null);
+
+                if (item == null) {
+                    itemCreateService.create(new ItemCreateDto(
+                            uomId,
+                            categoryId,
+                            code,
+                            name,
+                            type,
+                            specification,
+                            unitPrice,
+                            lotManaged,
+                            incomingInspectionRequired,
+                            shelfLife,
+                            shelfLifeUnit,
+                            remark,
+                            null
+                    ));
+
+                } else {
+                    item.update(
+                            categoryCode,
+                            uom,
+                            code,
+                            name,
+                            type,
+                            specification,
+                            unitPrice,
+                            incomingInspectionRequired,
+                            shelfLife,
+                            shelfLifeUnit,
+                            remark
+                    );
                 }
             }
 
@@ -281,7 +405,8 @@ public class ItemExcelService {
             throw e;
 
         } catch (Exception e) {
-            throw new IllegalStateException("거래처 엑셀 업로드 중 오류가 발생했습니다.", e);
+            throw new IllegalStateException("품목 엑셀 업로드 중 오류가 발생했습니다.", e);
         }
     }
 }
+

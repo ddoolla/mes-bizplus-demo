@@ -143,3 +143,4 @@ public class Item extends SoftDeletableEntity {
         this.defaultOqcSpec = inspectionSpec;
     }
 }
+
